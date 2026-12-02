@@ -57,7 +57,7 @@ h1,h2,h3{font-family:'Inter Tight','Inter',sans-serif;color:#0B2540}
 <div style="display: flex; gap: 14px; align-items: flex-start; background: #F3F9FD; border-radius: 16px; padding: 18px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0873B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><strong style="display: block">Ωράριο</strong>Ευέλικτα ραντεβού κατόπιν συνεννόησης</div></div>
 </div>
 </div>
-<form id="quote-form" action="mailto:atmosecoclean@gmail.com" method="post" style="flex: 1 1 480px; min-width: 0; background: #ffffff; border: 1px solid #E3EEF6; box-shadow: 0 16px 40px rgba(8,115,176,0.08); border-radius: 24px; padding: 32px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<form id="quote-form" action="send-quote.php" method="post" enctype="multipart/form-data" style="flex: 1 1 480px; min-width: 0; background: #ffffff; border: 1px solid #E3EEF6; box-shadow: 0 16px 40px rgba(8,115,176,0.08); border-radius: 24px; padding: 32px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
 <h2 style="margin: 0; font-size: 24px">Αίτημα προσφοράς</h2>
 <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px">Ονοματεπώνυμο / Επιχείρηση<input class="f" type="text" name="name" required autocomplete="name"></label>
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
@@ -103,16 +103,6 @@ h1,h2,h3{font-family:'Inter Tight','Inter',sans-serif;color:#0B2540}
 </div>
 </footer>
 </div>
-<script>
-(function(){
-  var f=document.getElementById('quote-form'); if(!f) return;
-  f.addEventListener('submit',function(e){
-    e.preventDefault();
-    var d=new FormData(f);
-    var body='Ονοματεπώνυμο / Επιχείρηση: '+(d.get('name')||'')+'\nΤηλέφωνο: '+(d.get('phone')||'')+'\nΠεριοχή: '+(d.get('area')||'')+'\nΥπηρεσία: '+(d.get('service')||'')+'\n\n'+(d.get('message')||'');
-    window.location.href='mailto:atmosecoclean@gmail.com?subject='+encodeURIComponent('Αίτημα προσφοράς από το site')+'&body='+encodeURIComponent(body);
-  });
-})();
-</script>
+<script src="assets/quote-form.js?v=1" defer></script>
 </body>
 </html>
