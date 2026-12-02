@@ -33,6 +33,19 @@ body{margin:0;background:#ffffff}
 a{color:#0873B0}a:hover{color:#065A8A}
 h1,h2,h3{font-family:'Inter Tight','Inter',sans-serif;color:#0B2540}
 .f{font:inherit;font-weight:400;padding:14px;border:1px solid #CFE2EF;border-radius:12px;background:#ffffff;color:#0B2540}
+.nav-toggle{display:none}
+@media (max-width: 900px){
+.nav-toggle{display:flex;flex-direction:column;justify-content:center;gap:5px;width:48px;height:48px;padding:0 12px;border:1px solid #D4E6F3;border-radius:12px;background:#ffffff;cursor:pointer}
+.nav-toggle span{display:block;height:2px;background:#0B2540;border-radius:2px;transition:transform .2s ease,opacity .2s ease}
+.nav-toggle[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.nav-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.nav-toggle[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.main-nav{display:none!important;flex-basis:100%;flex-direction:column;align-items:stretch!important;gap:2px!important;padding:4px 0 8px;font-size:17px!important}
+.main-nav.open{display:flex!important}
+.main-nav a{padding:14px 12px!important}
+.main-nav a:last-child{margin:10px 0 0!important;text-align:center}
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce){.nav-toggle span{transition:none}}
 </style>
 </head>
 <body>
@@ -40,7 +53,8 @@ h1,h2,h3{font-family:'Inter Tight','Inter',sans-serif;color:#0B2540}
 <header style="font-family: 'Inter', system-ui, sans-serif; background: #ffffff; border-bottom: 1px solid #E3EEF6; width: 100%">
 <div style="max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px">
 <a href="index.html" aria-label="Atmos Eco Clean – αρχική"><img src="assets/img/logo.png" alt="Atmos Eco Clean" style="height: 50px; width: auto; display: block"></a>
-<nav aria-label="Κύριο μενού" style="display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 15px">
+<button type="button" class="nav-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="Άνοιγμα μενού"><span></span><span></span><span></span></button>
+<nav id="main-nav" class="main-nav" aria-label="Κύριο μενού" style="display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 15px">
 <a href="index.html" style="padding: 10px 12px; border-radius: 10px; text-decoration: none; color: #0B2540; font-weight: 500">Αρχική</a>
 <a href="services.html" style="padding: 10px 12px; border-radius: 10px; text-decoration: none; color: #0B2540; font-weight: 500">Υπηρεσίες</a>
 <a href="scenarios.html" style="padding: 10px 12px; border-radius: 10px; text-decoration: none; color: #0B2540; font-weight: 500">Σενάρια</a>
@@ -114,5 +128,12 @@ h1,h2,h3{font-family:'Inter Tight','Inter',sans-serif;color:#0B2540}
 </footer>
 </div>
 <script src="assets/quote-form.js?v=1" defer></script>
+<script>
+(function(){var b=document.querySelector('.nav-toggle'),n=document.getElementById('main-nav');if(!b||!n)return;
+function set(o){n.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');b.setAttribute('aria-label',o?'Κλείσιμο μενού':'Άνοιγμα μενού');}
+b.addEventListener('click',function(){set(!n.classList.contains('open'));});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){set(false);b.focus();}});
+})();
+</script>
 </body>
 </html>
