@@ -122,3 +122,7 @@
 }
 @media (prefers-reduced-motion:reduce){.hs-figure{transition:none!important}}
 @media (max-width:760px){.hs-slide.is-strong .hs-media::after{background:linear-gradient(180deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.9) 100%)}}
+@media (max-width:760px){
+ .hs-inner{align-items:flex-start}
+ .hs-media picture img{object-position:center 58%!important}
+}
