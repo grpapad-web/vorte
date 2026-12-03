@@ -3,7 +3,7 @@
    - Δεν ευρετηριάζεται (X-Robots-Tag + meta), δεν υπάρχει σε μενού/sitemap.
    - Πρόσβαση με κωδικό σελίδας.
    - Στέλνει από τον server του site (PHP mail): αποστολέας «Atmos Eco Clean · atmosecoclean@gmail.com»
-     με διεύθυνση info@atmosecoclean.gr (περνά SPF του domain), Reply-To atmosecoclean@gmail.com,
+     (όνομα «Atmos Eco Clean», διεύθυνση info@atmosecoclean.gr, DKIM από Plesk) (περνά SPF του domain), Reply-To atmosecoclean@gmail.com,
      και κρυφό αντίγραφο (Bcc) στο atmosecoclean@gmail.com για αρχείο.
      Αν οριστεί ποτέ gmail_app_password (απαιτεί 2FA στο Gmail), στέλνει μέσω Gmail SMTP.
    - Ρυθμίσεις στο ../../aec-data/mail.json (έξω από το httpdocs, όχι στο repo):
@@ -129,10 +129,11 @@ function server_send($to, $subject, $text, $html, &$err) {
     $from = 'info@atmosecoclean.gr';
     $enc = function ($s) { return '=?UTF-8?B?' . base64_encode($s) . '?='; };
     $b = 'b' . bin2hex(random_bytes(8));
-    $headers = 'From: ' . $enc('Atmos Eco Clean · ' . $gmail) . " <$from>\r\n"
+    $headers = 'From: ' . $enc('Atmos Eco Clean') . " <$from>\r\n"
         . "Reply-To: <$gmail>\r\n"
         . "Bcc: <$gmail>\r\n"
         . 'Message-ID: <' . bin2hex(random_bytes(12)) . "@atmosecoclean.gr>\r\n"
+        . 'Date: ' . date('r') . "\r\n"
         . "MIME-Version: 1.0\r\n"
         . "Content-Type: multipart/alternative; boundary=\"$b\"";
     $body = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text)) . "\r\n"
@@ -314,7 +315,7 @@ ol{padding-left:20px;margin:8px 0 16px}ol li{margin-bottom:6px}
   <h1>Αποστολή email παρουσίασης</h1>
   <p class="sub">Διαλέξτε κατηγορία, γράψτε το email του παραλήπτη και πατήστε Αποστολή. Το κείμενο αλλάζει ελεύθερα πριν φύγει.</p>
   <div class="card">
-    <div class="from">Αποστολέας: Atmos Eco Clean · atmosecoclean@gmail.com — οι απαντήσεις έρχονται στο atmosecoclean@gmail.com, όπου πάει και αντίγραφο</div>
+    <div class="from">Αποστολέας: Atmos Eco Clean (info@atmosecoclean.gr) — οι απαντήσεις έρχονται στο atmosecoclean@gmail.com, όπου πάει και αντίγραφο</div>
     <form method="post" id="f">
       <input type="hidden" name="csrf" value="<?= h(csrf()) ?>">
       <div class="row">
