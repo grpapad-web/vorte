@@ -340,7 +340,17 @@ ol{padding-left:20px;margin:8px 0 16px}ol li{margin-bottom:6px}
      var edited=o&&(s.value!==o.s||b.value.replace(/\r/g,'')!==o.b);
      if(!edited||confirm('Να αντικατασταθεί το κείμενο με αυτό της νέας κατηγορίας;')){s.value=n.s;b.value=n.b;}
      last=c.value;});
-   document.getElementById('f').addEventListener('submit',function(e){if(e.submitter&&e.submitter.value==='send'&&!confirm('Αποστολή στο '+document.getElementById('to').value+';'))e.preventDefault();});
+   // Επιβεβαίωση μέσα στη σελίδα (χωρίς παράθυρο του browser): 1ο πάτημα ρωτά, 2ο στέλνει
+   var sb=document.querySelector('button[value=send]'),armed=false,t;
+   document.getElementById('f').addEventListener('submit',function(e){
+     if(!e.submitter||e.submitter.value!=='send')return;
+     var to=document.getElementById('to');
+     if(!to.checkValidity())return;
+     if(!armed){e.preventDefault();armed=true;sb.textContent='Πατήστε ξανά για αποστολή στο '+to.value;sb.style.background='#15803D';
+       clearTimeout(t);t=setTimeout(function(){armed=false;sb.textContent='Αποστολή';sb.style.background='';},8000);return;}
+     sb.textContent='Αποστολή…';sb.disabled=false;
+   });
+   document.getElementById('to').addEventListener('input',function(){armed=false;sb.textContent='Αποστολή';sb.style.background='';});
   })();
   </script>
   <?php if ($recent): ?>
