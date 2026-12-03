@@ -109,7 +109,7 @@
   var range = document.createRange();
 
   function skip(el) {
-    if (el.closest('#aecc, .hs-media, dialog')) return true;
+    if (el.closest('#aecc, .hs-media, dialog, .aec-cc')) return true;
     var sl = el.closest('.hs-slide'); if (sl && !sl.classList.contains('is-active')) return true;
     var nav = el.closest('.main-nav'); if (nav && getComputedStyle(nav).display === 'none') return true;
     return false;

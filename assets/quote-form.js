@@ -125,6 +125,7 @@
       .then(function (res) {
         if (res.ok) {
           say(res.message || 'Ευχαριστούμε! Λάβαμε το αίτημά σας.', true);
+          if (window.aecTrackLead) window.aecTrackLead();
           form.reset(); chosen = []; renderPreviews();
         } else {
           say(res.message || 'Η αποστολή απέτυχε.', false);
