@@ -2,10 +2,12 @@
 /* Atmos Eco Clean – κρυφή σελίδα αποστολής email παρουσίασης
    - Δεν ευρετηριάζεται (X-Robots-Tag + meta), δεν υπάρχει σε μενού/sitemap.
    - Πρόσβαση με κωδικό σελίδας.
-   - Στέλνει μέσω Gmail SMTP ως atmosecoclean@gmail.com (App Password), οπότε το email
-     εμφανίζεται και στα «Απεσταλμένα» του Gmail.
+   - Στέλνει από τον server του site (PHP mail): αποστολέας «Atmos Eco Clean · atmosecoclean@gmail.com»
+     με διεύθυνση info@atmosecoclean.gr (περνά SPF του domain), Reply-To atmosecoclean@gmail.com,
+     και κρυφό αντίγραφο (Bcc) στο atmosecoclean@gmail.com για αρχείο.
+     Αν οριστεί ποτέ gmail_app_password (απαιτεί 2FA στο Gmail), στέλνει μέσω Gmail SMTP.
    - Ρυθμίσεις στο ../../aec-data/mail.json (έξω από το httpdocs, όχι στο repo):
-     {"page_hash":"<password_hash>","gmail_user":"atmosecoclean@gmail.com","gmail_app_password":"xxxx xxxx xxxx xxxx"}
+     {"page_hash":"<password_hash>"}
    - Ιστορικό αποστολών: ../../aec-data/mail-log.csv */
 
 header('X-Robots-Tag: noindex, nofollow, noarchive', true);
@@ -121,7 +123,27 @@ function body_text($text, $sign) {
     return "ΒΟΡΤΕΛΙΝΟΣ ΕΕ – Atmos Eco Clean\nΚινητή μονάδα βιολογικού καθαρισμού\n\n" . trim(str_replace("\r", '', $text)) . "\n\n" . $sign . "\n";
 }
 
-/* ---------- Ελάχιστος SMTP client (Gmail, SSL 465) ---------- */
+/* ---------- Αποστολή από τον server ---------- */
+function server_send($to, $subject, $text, $html, &$err) {
+    $gmail = 'atmosecoclean@gmail.com';
+    $from = 'info@atmosecoclean.gr';
+    $enc = function ($s) { return '=?UTF-8?B?' . base64_encode($s) . '?='; };
+    $b = 'b' . bin2hex(random_bytes(8));
+    $headers = 'From: ' . $enc('Atmos Eco Clean · ' . $gmail) . " <$from>\r\n"
+        . "Reply-To: <$gmail>\r\n"
+        . "Bcc: <$gmail>\r\n"
+        . 'Message-ID: <' . bin2hex(random_bytes(12)) . "@atmosecoclean.gr>\r\n"
+        . "MIME-Version: 1.0\r\n"
+        . "Content-Type: multipart/alternative; boundary=\"$b\"";
+    $body = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text)) . "\r\n"
+          . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "\r\n"
+          . "--$b--\r\n";
+    $ok = @mail($to, $enc($subject), $body, $headers, '-f' . $from);
+    if (!$ok) $err = 'Ο server δεν δέχτηκε την αποστολή (PHP mail).';
+    return $ok;
+}
+
+/* ---------- Ελάχιστος SMTP client (Gmail, SSL 465) – μόνο αν οριστεί App Password ---------- */
 function smtp_send($user, $pass, $to, $subject, $text, $html, &$err) {
     $fp = @stream_socket_client('ssl://smtp.gmail.com:465', $errno, $errstr, 20, STREAM_CLIENT_CONNECT,
         stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]));
@@ -167,12 +189,11 @@ $action = $_POST['action'] ?? '';
 if (empty($cfg['page_hash'])) {
     $view = 'setup';
     if ($action === 'setup' && csrf_ok()) {
-        $p1 = $_POST['p1'] ?? ''; $p2 = $_POST['p2'] ?? ''; $app = trim($_POST['app'] ?? '');
+        $p1 = $_POST['p1'] ?? ''; $p2 = $_POST['p2'] ?? '';
         if (mb_strlen($p1) < 8) $msg = 'Ο κωδικός σελίδας θέλει τουλάχιστον 8 χαρακτήρες.';
         elseif ($p1 !== $p2) $msg = 'Οι δύο κωδικοί σελίδας δεν ταιριάζουν.';
-        elseif (strlen(str_replace(' ', '', $app)) !== 16) $msg = 'Ο κωδικός εφαρμογής Gmail έχει 16 γράμματα.';
         else {
-            $cfg = ['page_hash' => password_hash($p1, PASSWORD_DEFAULT), 'gmail_user' => $FROM, 'gmail_app_password' => $app];
+            $cfg = ['page_hash' => password_hash($p1, PASSWORD_DEFAULT)];
             if (cfg_save($CFG, $cfg)) { session_regenerate_id(true); $_SESSION['ok'] = 1; $view = 'form'; $msg = 'Οι ρυθμίσεις αποθηκεύτηκαν.'; $msgOk = true; }
             else $msg = 'Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων στον server.';
         }
@@ -195,10 +216,11 @@ $body = $_POST['body'] ?? $TPL[$sel]['body'];
 if ($view === 'form' && $action === 'send' && csrf_ok()) {
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) $msg = 'Το email παραλήπτη δεν είναι σωστό.';
     elseif (trim($subject) === '' || trim($body) === '') $msg = 'Λείπει θέμα ή κείμενο.';
-    elseif (empty($cfg['gmail_app_password'])) $msg = 'Δεν έχει οριστεί κωδικός εφαρμογής Gmail.';
     else {
         $err = '';
-        $ok = smtp_send($cfg['gmail_user'] ?? $FROM, $cfg['gmail_app_password'], $to, trim($subject), body_text($body, $SIGN), body_html($body, $SIGN), $err);
+        $ok = !empty($cfg['gmail_app_password'])
+            ? smtp_send($cfg['gmail_user'] ?? $FROM, $cfg['gmail_app_password'], $to, trim($subject), body_text($body, $SIGN), body_html($body, $SIGN), $err)
+            : server_send($to, trim($subject), body_text($body, $SIGN), body_html($body, $SIGN), $err);
         $f = @fopen($LOG, 'a');
         if ($f) { fputcsv($f, [date('Y-m-d H:i:s'), $to, $TPL[$sel]['label'], trim($subject), $ok ? 'OK' : 'ΣΦΑΛΜΑ: ' . $err]); fclose($f); }
         if ($ok) { $msg = "Στάλθηκε στο $to."; $msgOk = true; $to = ''; }
@@ -266,15 +288,9 @@ ol{padding-left:20px;margin:8px 0 16px}ol li{margin-bottom:6px}
   <h1>Πρώτη ρύθμιση</h1>
   <p class="sub">Γίνεται μία φορά. Μετά η σελίδα ζητά μόνο τον κωδικό σελίδας.</p>
   <div class="card">
-    <p style="margin-top:0"><strong>Κωδικός εφαρμογής Gmail</strong> (για να φεύγουν τα email από το atmosecoclean@gmail.com):</p>
-    <ol>
-      <li>Συνδεθείτε στο atmosecoclean@gmail.com και ενεργοποιήστε την <strong>Επαλήθευση σε 2 βήματα</strong> (Λογαριασμός Google → Ασφάλεια).</li>
-      <li>Ανοίξτε το <strong>myaccount.google.com/apppasswords</strong>, γράψτε όνομα «atmosecoclean.gr» και πατήστε Δημιουργία.</li>
-      <li>Αντιγράψτε τον κωδικό των 16 γραμμάτων στο πεδίο παρακάτω.</li>
-    </ol>
+    <p style="margin-top:0">Ορίστε τον κωδικό με τον οποίο θα μπαίνετε σε αυτή τη σελίδα.</p>
     <form method="post" autocomplete="off">
       <input type="hidden" name="csrf" value="<?= h(csrf()) ?>">
-      <div class="field"><label for="app">Κωδικός εφαρμογής Gmail <span class="hint">(16 γράμματα)</span></label><input id="app" name="app" type="password" required></div>
       <div class="row">
         <div><label for="p1">Νέος κωδικός σελίδας <span class="hint">(τουλ. 8 χαρακτήρες)</span></label><input id="p1" name="p1" type="password" required minlength="8" autocomplete="new-password"></div>
         <div><label for="p2">Ξανά ο κωδικός σελίδας</label><input id="p2" name="p2" type="password" required minlength="8" autocomplete="new-password"></div>
@@ -298,7 +314,7 @@ ol{padding-left:20px;margin:8px 0 16px}ol li{margin-bottom:6px}
   <h1>Αποστολή email παρουσίασης</h1>
   <p class="sub">Διαλέξτε κατηγορία, γράψτε το email του παραλήπτη και πατήστε Αποστολή. Το κείμενο αλλάζει ελεύθερα πριν φύγει.</p>
   <div class="card">
-    <div class="from">Αποστολέας: Atmos Eco Clean &lt;atmosecoclean@gmail.com&gt;</div>
+    <div class="from">Αποστολέας: Atmos Eco Clean · atmosecoclean@gmail.com — οι απαντήσεις έρχονται στο atmosecoclean@gmail.com, όπου πάει και αντίγραφο</div>
     <form method="post" id="f">
       <input type="hidden" name="csrf" value="<?= h(csrf()) ?>">
       <div class="row">
